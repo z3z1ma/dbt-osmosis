@@ -88,6 +88,8 @@ def _column_dict_from_manifest(
     meta: ColumnInfo,
     catalog_column_types: dict[str, str],
 ) -> dict[str, t.Any]:
+    from dbt_osmosis.core.introspection import _find_column_by_name
+
     cdict = meta.to_dict(omit_none=True)
     # Filter out fields added in dbt-core >= 1.9.6.
     # In fusion_compat mode, preserve 'config' (meta/tags will be nested inside it).
@@ -100,8 +102,11 @@ def _column_dict_from_manifest(
 
     # Use catalog data_type if available, otherwise use manifest's data_type.
     norm_name = _normalized_column_name(context, name)
-    if norm_name in catalog_column_types:
-        cdict["data_type"] = catalog_column_types[norm_name]
+    catalog_type = _find_column_by_name(
+        catalog_column_types, norm_name, context.project.runtime_cfg.credentials.type
+    )
+    if catalog_type is not None:
+        cdict["data_type"] = catalog_type
     return cdict
 
 

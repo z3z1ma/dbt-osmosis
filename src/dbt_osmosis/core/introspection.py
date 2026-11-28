@@ -51,6 +51,7 @@ __all__ = [
 
 T = t.TypeVar("T")
 _MISSING = object()
+_ASCII_COLUMN_CASE_MAP = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
 
 
 @dataclass(frozen=True)
@@ -1177,6 +1178,31 @@ def normalize_column_name(column: str, credentials_type: str) -> str:
     elif credentials_type == "snowflake":
         return column.upper()
     return column.strip('"').strip("`").strip("[]")
+
+
+def _column_comparison_key(
+    column: str, credentials_type: str, *, case_insensitive: bool = False
+) -> str:
+    """Compare already-normalized names without changing their emitted spelling."""
+    if credentials_type == "duckdb":
+        return column.translate(_ASCII_COLUMN_CASE_MAP)
+    return column.lower() if case_insensitive else column
+
+
+def _find_column_by_name(columns: t.Mapping[str, T], name: str, credentials_type: str) -> T | None:
+    """Prefer exact metadata; DuckDB permits only an unambiguous ASCII fallback."""
+    if name in columns:
+        return columns[name]
+    if credentials_type != "duckdb":
+        return None
+    compare_name = _column_comparison_key(name, credentials_type)
+    matches = (
+        value
+        for key, value in columns.items()
+        if _column_comparison_key(key, credentials_type) == compare_name
+    )
+    first = next(matches, None)
+    return first if next(matches, _MISSING) is _MISSING else None
 
 
 def _maybe_use_precise_dtype(

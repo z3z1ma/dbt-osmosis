@@ -1,0 +1,7 @@
+case_fixture:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: fixture.duckdb
+      threads: 1

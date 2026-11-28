@@ -381,7 +381,7 @@ def inject_missing_columns(
     node: ResultNode | None = None,
 ) -> None:
     """Add missing columns to a dbt node and it's corresponding yaml section. Changes are implicitly buffered until commit_yamls is called."""
-    from dbt_osmosis.core.introspection import get_columns
+    from dbt_osmosis.core.introspection import _column_comparison_key, get_columns
     from dbt_osmosis.core.node_filters import _iter_candidate_nodes
 
     if node is None:
@@ -406,8 +406,10 @@ def inject_missing_columns(
     )
 
     for incoming_name, incoming_meta in incoming_columns.items():
-        compare_name = (
-            incoming_name.lower() if output_to_upper or output_to_lower else incoming_name
+        compare_name = _column_comparison_key(
+            incoming_name,
+            context.project.runtime_cfg.credentials.type,
+            case_insensitive=bool(output_to_upper or output_to_lower),
         )
         if compare_name not in current_columns:
             logger.info(
@@ -480,13 +482,15 @@ def _current_column_compare_names(
     *,
     case_insensitive: bool,
 ) -> set[str]:
-    from dbt_osmosis.core.introspection import normalize_column_name
+    from dbt_osmosis.core.introspection import _column_comparison_key, normalize_column_name
 
     credentials_type = context.project.runtime_cfg.credentials.type
     return {
-        normalize_column_name(c.name, credentials_type).lower()
-        if case_insensitive
-        else normalize_column_name(c.name, credentials_type)
+        _column_comparison_key(
+            normalize_column_name(c.name, credentials_type),
+            credentials_type,
+            case_insensitive=case_insensitive,
+        )
         for c in node.columns.values()
     }
 
@@ -536,6 +540,7 @@ def remove_columns_not_in_database(
 ) -> None:
     """Remove columns from a dbt node and it's corresponding yaml section that are not present in the database. Changes are implicitly buffered until commit_yamls is called."""
     from dbt_osmosis.core.introspection import (
+        _column_comparison_key,
         get_columns,
         normalize_column_name,
         resolve_setting,
@@ -557,11 +562,12 @@ def remove_columns_not_in_database(
         context, "output-to-lower", node, fallback=context.settings.output_to_lower
     )
     case_insensitive = output_to_upper or output_to_lower
+    credentials_type = context.project.runtime_cfg.credentials.type
     current_columns = {
-        (
-            normalize_column_name(c.name, context.project.runtime_cfg.credentials.type).lower()
-            if case_insensitive
-            else normalize_column_name(c.name, context.project.runtime_cfg.credentials.type)
+        _column_comparison_key(
+            normalize_column_name(c.name, credentials_type),
+            credentials_type,
+            case_insensitive=bool(case_insensitive),
         ): key
         for key, c in node.columns.items()
     }
@@ -572,17 +578,27 @@ def remove_columns_not_in_database(
             node.unique_id,
         )
         return
-    incoming_keys = (
-        {k.lower() for k in incoming_columns} if case_insensitive else set(incoming_columns.keys())
-    )
+    incoming_keys = {
+        _column_comparison_key(k, credentials_type, case_insensitive=bool(case_insensitive))
+        for k in incoming_columns
+    }
     extra_columns = set(current_columns.keys()) - incoming_keys
-    for extra_column in extra_columns:
+    extra_entries = [(name, current_columns[name]) for name in extra_columns]
+    if credentials_type == "duckdb":
+        # Keep every YAML entry independently owned, including equivalent spellings.
+        extra_entries = [
+            (compare_name, key)
+            for key, column in node.columns.items()
+            if (compare_name := _column_comparison_key(column.name, credentials_type))
+            in extra_columns
+        ]
+    for extra_column, original_key in extra_entries:
         logger.info(
             ":heavy_minus_sign: Removing extra column => %s in node => %s",
             extra_column,
             node.unique_id,
         )
-        _ = node.columns.pop(current_columns[extra_column], None)
+        _ = node.columns.pop(original_key, None)
 
 
 @_transform_op("Sort Columns in DB Order")
@@ -591,7 +607,12 @@ def sort_columns_as_in_database(
     node: ResultNode | None = None,
 ) -> None:
     """Sort columns in a dbt node and it's corresponding yaml section as they appear in the database. Changes are implicitly buffered until commit_yamls is called."""
-    from dbt_osmosis.core.introspection import get_columns, normalize_column_name, resolve_setting
+    from dbt_osmosis.core.introspection import (
+        _find_column_by_name,
+        get_columns,
+        normalize_column_name,
+        resolve_setting,
+    )
     from dbt_osmosis.core.node_filters import _iter_candidate_nodes
 
     if node is None:
@@ -626,11 +647,14 @@ def sort_columns_as_in_database(
 
     def _position(column: str) -> int:
         normalized_column = normalize_column_name(column, credentials_type)
-        inc = (
-            incoming_by_compare_name.get(normalized_column.lower())
-            if case_insensitive
-            else incoming_columns.get(normalized_column)
-        )
+        if credentials_type == "duckdb":
+            inc = _find_column_by_name(incoming_columns, normalized_column, credentials_type)
+        else:
+            inc = (
+                incoming_by_compare_name.get(normalized_column.lower())
+                if case_insensitive
+                else incoming_columns.get(normalized_column)
+            )
         if inc is None or inc.index is None:
             return 99_999
         return inc.index
@@ -769,9 +793,12 @@ def _incoming_column_for_sync(
     incoming_columns_lower: dict[str, t.Any],
     case_insensitive: bool,
 ) -> t.Any:
-    from dbt_osmosis.core.introspection import normalize_column_name
+    from dbt_osmosis.core.introspection import _find_column_by_name, normalize_column_name
 
-    normalized = normalize_column_name(column_name, context.project.runtime_cfg.credentials.type)
+    credentials_type = context.project.runtime_cfg.credentials.type
+    normalized = normalize_column_name(column_name, credentials_type)
+    if credentials_type == "duckdb":
+        return _find_column_by_name(incoming_columns, normalized, credentials_type)
     incoming_column = incoming_columns.get(normalized)
     if incoming_column is None and case_insensitive:
         return incoming_columns_lower.get(normalized.lower())
