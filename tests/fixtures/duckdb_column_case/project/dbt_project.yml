@@ -1,0 +1,9 @@
+name: case_fixture
+version: '1.0'
+config-version: 2
+profile: case_fixture
+model-paths:
+- models
+models:
+  case_fixture:
+    +materialized: table

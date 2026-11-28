@@ -1,0 +1,97 @@
+version: 2
+models:
+- name: accounts
+  description: Preserved model
+  columns:
+  - name: id
+    quote: false
+    description: Doc id
+    data_type: STALE
+    meta: &id001
+      sentinel: id
+  - name: QuotedName
+    quote: true
+    description: Doc QuotedName
+    data_type: STALE
+    meta: &id002
+      sentinel: QuotedName
+  - name: '[id]'
+    quote: true
+    description: Doc [id]
+    data_type: STALE
+    meta: &id003
+      sentinel: '[id]'
+  - name: '`id`'
+    quote: true
+    description: Doc `id`
+    data_type: STALE
+    meta: &id004
+      sentinel: '`id`'
+  - name: '"id"'
+    quote: true
+    description: Doc "id"
+    data_type: STALE
+    meta: &id005
+      sentinel: '"id"'
+  - name: ÄID
+    quote: true
+    description: Doc ÄID
+    data_type: STALE
+    meta: &id006
+      sentinel: ÄID
+  - name: äID
+    quote: true
+    description: Doc äID
+    data_type: STALE
+    meta: &id007
+      sentinel: äID
+  meta:
+    future_semantics:
+      keep: true
+sources:
+- name: local
+  database: fixture
+  schema: main
+  tables:
+  - name: source_accounts
+    identifier: physical_accounts
+    description: Preserved source
+    columns:
+    - name: id
+      quote: false
+      description: Doc id
+      data_type: STALE
+      meta: *id001
+    - name: QuotedName
+      quote: true
+      description: Doc QuotedName
+      data_type: STALE
+      meta: *id002
+    - name: '[id]'
+      quote: true
+      description: Doc [id]
+      data_type: STALE
+      meta: *id003
+    - name: '`id`'
+      quote: true
+      description: Doc `id`
+      data_type: STALE
+      meta: *id004
+    - name: '"id"'
+      quote: true
+      description: Doc "id"
+      data_type: STALE
+      meta: *id005
+    - name: ÄID
+      quote: true
+      description: Doc ÄID
+      data_type: STALE
+      meta: *id006
+    - name: äID
+      quote: true
+      description: Doc äID
+      data_type: STALE
+      meta: *id007
+    meta:
+      future_semantics:
+        keep: true
