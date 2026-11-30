@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from dbt.contracts.graph.nodes import ColumnInfo
 
-from dbt_osmosis.core import column_lineage
+from dbt_osmosis.core import column_lineage, logger
 from dbt_osmosis.core.column_lineage import resolve_candidates
 from dbt_osmosis.core.transforms import inherit_upstream_column_knowledge
 
@@ -248,6 +248,9 @@ def test_opt_in_compiles_actual_model_once(yaml_context, monkeypatch):
 
 def test_compilation_failure_logs_and_falls_back_once(yaml_context, monkeypatch, caplog):
     from dbt.exceptions import CompilationError
+
+    # The application logger intentionally does not propagate to pytest's root handler.
+    monkeypatch.setattr(logger.LOGGER, "propagate", True)
 
     node, donor = configure(yaml_context)
     node.compiled_code = None
