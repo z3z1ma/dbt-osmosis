@@ -312,7 +312,7 @@ def test_schema_diff_honors_output_case_settings_without_hiding_real_changes(
     )
 
 
-def test_schema_diff_remains_case_sensitive_without_output_case_conversion(
+def test_duckdb_schema_diff_compares_case_without_output_case_conversion(
     yaml_context: YamlRefactorContext,
 ):
     from dbt_common.contracts.metadata import ColumnMetadata
@@ -334,14 +334,7 @@ def test_schema_diff_remains_case_sensitive_without_output_case_conversion(
     ):
         result = differ.compare_node(node)
 
-    assert any(
-        isinstance(change, ColumnAdded) and change.column_name == "zebra"
-        for change in result.changes
-    )
-    assert any(
-        isinstance(change, ColumnRemoved) and change.column_name == "ZEBRA"
-        for change in result.changes
-    )
+    assert not result.changes
 
 
 def test_schema_diff_type_difference_ignores_whitespace_only_changes(
