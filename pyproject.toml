@@ -60,7 +60,7 @@ proxy = ["mysql-mimic>=2.5.7"]
 
 dev = [
   "basedpyright>=1.38.4,<1.41.0",
-  "ruff==0.16.2",
+  "ruff==0.17.6",
   "pytest>=8.3.4,<9.2.0",
   "pytest-cov~=6.0",
   "hypothesis",
@@ -80,6 +80,16 @@ override-dependencies = ["protobuf>=5.0,<6.0"]
 [tool.ruff]
 line-length = 100
 preview = true
+
+[tool.ruff.lint]
+# Keep checks enabled by our previous Ruff version when upstream defaults change.
+extend-select = ["S102", "DTZ001", "DTZ005", "DTZ006", "DTZ007", "DTZ011", "DTZ012", "DTZ901"]
+
+[tool.ruff.lint.per-file-ignores]
+# Click uses actual formfeed characters to truncate command help text.
+"src/dbt_osmosis/cli/main.py" = ["D301"]
+# These assertions check exact configured values, sentinels, and deterministic inputs.
+"tests/**" = ["RUF069"]
 
 [tool.pyright]
 include = ["src/dbt_osmosis/core", "src/dbt_osmosis/cli"]
@@ -198,7 +208,7 @@ DEP002 = [
 [dependency-groups]
 dev = [
   "basedpyright>=1.38.4,<1.41.0",
-  "ruff==0.16.2",
+  "ruff==0.17.6",
   "pytest>=8.3.4,<9.2.0",
   "pytest-cov~=6.0",
   "hypothesis",

@@ -66,7 +66,7 @@ def _set_project_manifest(project: InterfaceDbtProject, manifest: Manifest) -> N
         manifest_property.fset(project, manifest)
         return
 
-    object.__setattr__(project, "_DbtProject__manifest", manifest)
+    object.__setattr__(project, "_DbtProject__manifest", manifest)  # noqa: PLC2801 - bypass the read-only interface shim
 
 
 def _cleanup_stale_adapter(registered_adapter: object, adapter_type: str) -> None:

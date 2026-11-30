@@ -17,7 +17,7 @@ repos:
     hooks:
       - id: commitizen
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.16.2
+    rev: v0.17.6
     hooks:
       - id: ruff-format
         args: ["--preview"]

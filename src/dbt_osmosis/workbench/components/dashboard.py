@@ -74,7 +74,7 @@ class Dashboard:
                     "borderColor": "divider",
                 },
             ):
-                yield
+                yield  # noqa: RUF075 - render theme controls only after successful body execution
 
                 if dark_switcher:
                     if self._dark_mode:

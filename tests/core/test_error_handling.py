@@ -473,8 +473,7 @@ def test_large_yaml_file():
         # Create a YAML file with 1000 entries
         content = ["version: 2", "models:"]
         for i in range(1000):
-            content.append(f"  - name: model_{i}")
-            content.append(f"    description: 'Model {i}'")
+            content.extend((f"  - name: model_{i}", f"    description: 'Model {i}'"))
         large_file.write_text("\n".join(content))
 
         # Should read without error

@@ -374,7 +374,7 @@ class TestGenerateStagingFromSource:
         """Test staging generation when source not found."""
         with (
             mock.patch("dbt_osmosis.core.generators._get_source_definition", return_value=None),
-            pytest.raises(ValueError, match="Source raw.users not found"),
+            pytest.raises(ValueError, match=r"Source raw\.users not found"),
         ):
             generate_staging_from_source(
                 context=yaml_context.project,

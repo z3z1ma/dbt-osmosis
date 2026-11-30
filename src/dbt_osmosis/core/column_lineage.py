@@ -76,7 +76,7 @@ def resolve_candidates(
         for ancestor in ancestors:
             table = _relation(ancestor)
             relations.setdefault(_key(table), []).append(ancestor)
-            schema.add_table(table, {name: "UNKNOWN" for name in ancestor.columns})
+            schema.add_table(table, dict.fromkeys(ancestor.columns, "UNKNOWN"))
         results = {}
         for name in columns:
             try:
