@@ -13,6 +13,7 @@ between YAML definitions and the actual database schema. It supports:
 from __future__ import annotations
 
 import typing as t
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
@@ -368,6 +369,8 @@ class SchemaDiff:
         from dbt_osmosis.core.introspection import normalize_column_name
 
         credentials_type = self._context.project.runtime_cfg.credentials.type
+        if credentials_type == "duckdb":
+            return self._duckdb_comparison_columns_by_name(yaml_columns, database_columns)
         case_insensitive = self._case_insensitive_output_enabled(node)
 
         def _yaml_compare_name(column_name: str) -> str:
@@ -383,6 +386,29 @@ class SchemaDiff:
             {_yaml_compare_name(c.name): c for c in yaml_columns.values()},
             {_db_compare_name(name): (name, column) for name, column in database_columns.items()},
         )
+
+    @staticmethod
+    def _duckdb_comparison_columns_by_name(
+        yaml_columns: dict[str, ColumnInfo],
+        database_columns: dict[str, ColumnMetadata],
+    ) -> tuple[dict[str, ColumnInfo], dict[str, tuple[str, ColumnMetadata]]]:
+        from dbt_osmosis.core.introspection import _column_comparison_key
+
+        yaml_counts = Counter(
+            _column_comparison_key(column.name, "duckdb") for column in yaml_columns.values()
+        )
+        database_names: dict[str, list[str]] = {}
+        for name in database_columns:
+            database_names.setdefault(_column_comparison_key(name, "duckdb"), []).append(name)
+
+        compared_yaml: dict[str, ColumnInfo] = {}
+        for column in yaml_columns.values():
+            key = _column_comparison_key(column.name, "duckdb")
+            matches = database_names.get(key, [])
+            # Ambiguous buckets retain every literal entry and its existing exact donor.
+            name = matches[0] if yaml_counts[key] == 1 and len(matches) == 1 else column.name
+            compared_yaml[name] = column
+        return compared_yaml, {name: (name, column) for name, column in database_columns.items()}
 
     def _case_insensitive_output_enabled(self, node: ResultNode) -> bool:
         from dbt_osmosis.core.introspection import resolve_setting
