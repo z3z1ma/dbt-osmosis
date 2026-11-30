@@ -157,7 +157,7 @@ def cli() -> None:
     """dbt-osmosis is a CLI tool for dbt that helps you manage, document, and organize your dbt yaml files"""
 
 
-def test_llm_connection(llm_client: tuple[t.Any, str] | None = None) -> None:
+def test_llm_connection(llm_client: tuple[t.Any, str] | None = None) -> None:  # noqa: PT028 - CLI helper, not a pytest test
     """Test the connection to the LLM client."""
     import os
 
@@ -1663,11 +1663,9 @@ def workbench(
 
     script_args = ["--"]
     if project_dir:
-        script_args.append("--project-dir")
-        script_args.append(project_dir)
+        script_args.extend(("--project-dir", project_dir))
     if profiles_dir:
-        script_args.append("--profiles-dir")
-        script_args.append(profiles_dir)
+        script_args.extend(("--profiles-dir", profiles_dir))
     if enable_external_feed:
         script_args.append("--enable-external-feed")
 
@@ -2865,8 +2863,10 @@ def _style_profile_text(profile: ProjectStyleProfile) -> str:
     if profile.tone_markers:
         tones = ", ".join(f"{name}: {count}" for name, count in profile.tone_markers.items())
         lines.append(f"  Tone markers: {tones}")
-    lines.append(f"  Model examples: {len(profile.model_description_samples)}")
-    lines.append(f"  Column examples: {len(profile.column_description_samples)}")
+    lines.extend((
+        f"  Model examples: {len(profile.model_description_samples)}",
+        f"  Column examples: {len(profile.column_description_samples)}",
+    ))
     return "\n".join(lines)
 
 

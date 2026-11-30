@@ -4,6 +4,7 @@ import importlib
 import json
 import socket
 from functools import partial
+from types import SimpleNamespace
 
 import pytest
 
@@ -92,6 +93,6 @@ def test_real_sdk_empty_response(sdk_transport):
 def test_real_sdk_rate_limit_retry(sdk_transport, monkeypatch):
     replies, calls = sdk_transport
     replies.extend([(429, None), (200, "Customer identifier.")])
-    monkeypatch.setattr(llm.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(llm, "time", SimpleNamespace(sleep=lambda seconds: None))
     assert llm.generate_column_doc("id") == "Customer identifier."
     assert len(calls) == 2

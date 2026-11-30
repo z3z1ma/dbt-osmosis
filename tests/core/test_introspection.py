@@ -749,7 +749,7 @@ class TestPropertyAccessorHasUnrenderedJinja:
         accessor = PropertyAccessor(context=mock.Mock())
         node = SimpleNamespace(description="manifest description", columns={})
 
-        with pytest.raises(NotImplementedError, match="database.*not implemented"):
+        with pytest.raises(NotImplementedError, match=r"database.*not implemented"):
             accessor.get("description", node, source=source)
 
     def test_has_unrendered_jinja_doc_function(self):

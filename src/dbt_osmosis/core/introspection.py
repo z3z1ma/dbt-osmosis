@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import string
 import threading
 import typing as t
 from abc import ABC, abstractmethod
@@ -51,7 +52,7 @@ __all__ = [
 
 T = t.TypeVar("T")
 _MISSING = object()
-_ASCII_COLUMN_CASE_MAP = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+_ASCII_COLUMN_CASE_MAP = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 
 
 @dataclass(frozen=True)

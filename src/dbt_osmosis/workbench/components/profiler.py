@@ -53,5 +53,5 @@ class Profiler(Dashboard.Item):
                 _ = mui.Button(
                     "Profile Results",
                     variant="contained",
-                    onClick=lambda: self._prof_action(),
+                    onClick=lambda: self._prof_action(),  # noqa: PLW0108 - preserve late-bound UI callback dispatch
                 )

@@ -152,7 +152,7 @@ def test_rejects_malformed_table(tmp_path, section, value):
 def test_invalid_json_and_unreadable_path(tmp_path):
     path = tmp_path / "catalog.json"
     path.write_text("{")
-    with pytest.raises(CatalogValidationError, match="catalog.json"):
+    with pytest.raises(CatalogValidationError, match=r"catalog\.json"):
         _load_catalog(SimpleNamespace(catalog_path=str(path)))
     with pytest.raises(CatalogValidationError, match="catalog v1"):
         _load_catalog(SimpleNamespace(catalog_path=str(tmp_path)))

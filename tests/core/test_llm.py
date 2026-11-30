@@ -3,6 +3,7 @@
 """Tests for LLM functionality with mocked providers."""
 
 import json
+from types import SimpleNamespace
 from unittest import mock
 
 import pytest
@@ -754,7 +755,7 @@ def test_call_with_retry_success_after_rate_limit() -> None:
     ]
 
     # Mock time.sleep to avoid actual delays in tests
-    with mock.patch("time.sleep"):
+    with mock.patch("dbt_osmosis.core.llm.time", SimpleNamespace(sleep=mock.Mock())):
         result = _call_with_retry(mock_func, max_retries=5, initial_delay=0.1)
 
     assert result == "success"
@@ -773,7 +774,10 @@ def test_call_with_retry_max_retries_exceeded() -> None:
         body=None,
     )
 
-    with mock.patch("time.sleep"), pytest.raises(openai.RateLimitError):
+    with (
+        mock.patch("dbt_osmosis.core.llm.time", SimpleNamespace(sleep=mock.Mock())),
+        pytest.raises(openai.RateLimitError),
+    ):
         _call_with_retry(mock_func, max_retries=2, initial_delay=0.1)
 
     # Should try initial + 2 retries = 3 times
@@ -796,7 +800,7 @@ def test_call_with_retry_exponential_backoff() -> None:
     def track_sleep(seconds: float) -> None:
         sleep_times.append(seconds)
 
-    with mock.patch("time.sleep", side_effect=track_sleep):
+    with mock.patch("dbt_osmosis.core.llm.time", SimpleNamespace(sleep=track_sleep)):
         result = _call_with_retry(mock_func, max_retries=5, initial_delay=1.0)
 
     assert result == "success"
@@ -822,7 +826,7 @@ def test_call_with_retry_respects_retry_after_header() -> None:
     def track_sleep(seconds: float) -> None:
         sleep_times.append(seconds)
 
-    with mock.patch("time.sleep", side_effect=track_sleep):
+    with mock.patch("dbt_osmosis.core.llm.time", SimpleNamespace(sleep=track_sleep)):
         result = _call_with_retry(mock_func, max_retries=5, initial_delay=1.0)
 
     assert result == "success"

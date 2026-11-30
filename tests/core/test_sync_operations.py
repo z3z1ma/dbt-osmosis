@@ -283,7 +283,7 @@ def test_get_or_create_model_rejects_duplicate_entries_without_deleting_user_con
         {"name": "customers", "description": "second user-authored description"},
     ]
 
-    with pytest.raises(YamlValidationError, match="Duplicate YAML model entries.*customers"):
+    with pytest.raises(YamlValidationError, match=r"Duplicate YAML model entries.*customers"):
         _get_or_create_model(doc_list, "customers")
 
     assert [model["description"] for model in doc_list] == [
@@ -302,7 +302,7 @@ def test_get_or_create_version_rejects_duplicate_entries_without_deleting_user_c
         ],
     }
 
-    with pytest.raises(YamlValidationError, match="Duplicate YAML version entries.*stg_customers"):
+    with pytest.raises(YamlValidationError, match=r"Duplicate YAML version entries.*stg_customers"):
         _get_or_create_version(doc_model, 2)
 
     assert [version["description"] for version in doc_model["versions"]] == [
@@ -362,7 +362,7 @@ def test_all_node_sync_preflights_duplicates_before_any_write(
         lambda context, target_path, doc, *, commit: written_paths.append(target_path),
     )
 
-    with pytest.raises(YamlValidationError, match="Duplicate YAML models entries.*customers"):
+    with pytest.raises(YamlValidationError, match=r"Duplicate YAML models entries.*customers"):
         sync_node_to_yaml(yaml_context, node=None, commit=True)
 
     assert written_paths == []
@@ -703,7 +703,7 @@ def test_get_or_create_source_table_rejects_non_list_tables() -> None:
     """Malformed source tables must fail clearly instead of leaking AttributeError."""
     doc_source: dict[str, object] = {"name": "raw", "tables": {"name": "orders"}}
 
-    with pytest.raises(YamlValidationError, match="source 'raw'.*tables.*list"):
+    with pytest.raises(YamlValidationError, match=r"source 'raw'.*tables.*list"):
         _get_or_create_source_table(doc_source, "orders")
 
     assert doc_source["tables"] == {"name": "orders"}
@@ -717,7 +717,7 @@ def test_get_or_create_source_rejects_non_list_tables_when_matching_by_table() -
         ],
     }
 
-    with pytest.raises(YamlValidationError, match="source 'templated_raw'.*tables.*list"):
+    with pytest.raises(YamlValidationError, match=r"source 'templated_raw'.*tables.*list"):
         _get_or_create_source(doc, source_name="raw_prod", table_name="orders")
 
     assert len(doc["sources"]) == 1

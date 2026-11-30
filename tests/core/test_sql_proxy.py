@@ -93,7 +93,7 @@ def test_query_preserves_original_sql_instead_of_reserializing(monkeypatch) -> N
         def sql(self, **kwargs) -> str:
             raise AssertionError("DbtSession.query() must pass the original SQL string")
 
-    class Row(dict):
+    class Row(dict):  # noqa: FURB189 - model the dict subclass returned by an adapter
         pass
 
     def fake_execute_sql_code(project, sql: str):

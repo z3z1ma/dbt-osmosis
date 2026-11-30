@@ -72,6 +72,6 @@ class Preview(Dashboard.Item):
                 _ = mui.Button(
                     "Run Query",
                     variant="contained",
-                    onClick=lambda: self._query_action(),
+                    onClick=lambda: self._query_action(),  # noqa: PLW0108 - preserve late-bound UI callback dispatch
                 )
                 _ = mui.Typography(f"Or press {run_keybind}", sx={"flex": 1})
