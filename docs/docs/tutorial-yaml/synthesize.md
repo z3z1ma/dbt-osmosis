@@ -30,6 +30,8 @@ Set `LLM_PROVIDER` to one of:
 | `lm-studio` | none | `LM_STUDIO_BASE_URL` (default `http://localhost:1234/v1`), `LM_STUDIO_API_KEY` (default `lm-studio`), `LM_STUDIO_MODEL` (default `local-model`) |
 | `ollama` | none | `OLLAMA_BASE_URL` (default `http://localhost:11434/v1`), `OLLAMA_API_KEY` (default `ollama`), `OLLAMA_MODEL` (default `llama2:latest`) |
 
+Anthropic uses the [OpenAI compatibility layer](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk). `ANTHROPIC_MODEL` changes only the model identifier, so an override must support the existing request parameters, including the temperatures used by synthesis. Newer models may require request changes beyond setting this variable.
+
 ## Install dependencies
 
 ```bash
