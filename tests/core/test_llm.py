@@ -218,7 +218,7 @@ def test_get_llm_client_anthropic_defaults(
     assert client is not None
     assert str(client.base_url) == "https://api.anthropic.com/v1/"
     assert client.api_key == "test-key"
-    assert model == "claude-3-5-haiku-latest"
+    assert model == "claude-haiku-4-5"
 
 
 def test_generate_model_spec_as_json(monkeypatch: pytest.MonkeyPatch) -> None:
