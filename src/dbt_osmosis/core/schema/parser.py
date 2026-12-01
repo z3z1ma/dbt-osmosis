@@ -5,6 +5,7 @@ from types import MappingProxyType
 
 import ruamel.yaml
 from ruamel.yaml.emitter import RoundTripEmitter
+from ruamel.yaml.representer import RoundTripRepresenter
 
 from dbt_osmosis.core import logger
 
@@ -40,22 +41,51 @@ class OsmosisEmitter(RoundTripEmitter):
         stream.write(rendered.encode(encoding) if encoding else rendered)
 
 
+class OsmosisRepresenter(RoundTripRepresenter):
+    """Track live containers separately from ruamel's cumulative alias retention."""
+
+    def __init__(self, *args: t.Any, **kwargs: t.Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.containers: list[t.Any] = []
+        self.representing_key = False
+        self.mapping_key: t.Any = None
+
+    def represent_data(self, data: t.Any) -> t.Any:
+        if not isinstance(data, (t.Mapping, list)):
+            return super().represent_data(data)
+        previous_key = self.mapping_key
+        self.mapping_key = None
+        self.containers.append(data)
+        try:
+            return super().represent_data(data)
+        finally:
+            self.containers.pop()
+            self.mapping_key = previous_key
+
+    def represent_key(self, data: t.Any) -> t.Any:
+        previous = self.representing_key
+        self.representing_key = True
+        try:
+            node = super().represent_key(data)
+        finally:
+            self.representing_key = previous
+        self.mapping_key = data
+        return node
+
+
 def _is_nested_column_description_value(
-    dumper: ruamel.yaml.RoundTripDumper,
+    dumper: OsmosisRepresenter,
     data: str,
 ) -> bool:
-    object_keeper = t.cast("list[t.Any]", getattr(dumper, "object_keeper", []))
-    if len(object_keeper) < 3:
+    if dumper.representing_key or dumper.mapping_key != "description" or len(dumper.containers) < 3:
         return False
 
-    current_mapping = object_keeper[-1]
-    parent_sequence = object_keeper[-2]
-    grandparent_mapping = object_keeper[-3]
-    if not isinstance(current_mapping, dict):
+    grandparent_mapping, parent_sequence, current_mapping = dumper.containers[-3:]
+    if not isinstance(current_mapping, t.Mapping):
         return False
     if not isinstance(parent_sequence, list):
         return False
-    if not isinstance(grandparent_mapping, dict):
+    if not isinstance(grandparent_mapping, t.Mapping):
         return False
     if not any(key == "description" and value is data for key, value in current_mapping.items()):
         return False
@@ -149,13 +179,14 @@ def create_yaml_instance(
     logger.debug(":notebook: Creating ruamel.yaml.YAML instance with custom formatting.")
     y = OsmosisYAML()
     y.Emitter = OsmosisEmitter
+    y.Representer = OsmosisRepresenter
     y.indent(mapping=indent_mapping, sequence=indent_sequence, offset=indent_offset)
     y.width = width
     y.preserve_quotes = preserve_quotes
     y.default_flow_style = default_flow_style
     y.encoding = encoding
 
-    def str_representer(dumper: ruamel.yaml.RoundTripDumper, data: str) -> t.Any:
+    def str_representer(dumper: OsmosisRepresenter, data: str) -> t.Any:
         """Custom string representer for ruamel.yaml with intelligent multi-line formatting.
 
         This representer applies different YAML scalar styles based on string content:
@@ -181,8 +212,13 @@ def create_yaml_instance(
         newlines = len(data.splitlines())
         description_indent = 0
         if _is_nested_column_description_value(dumper, data):
-            description_indent = (
-                max(len(getattr(dumper, "object_keeper", [])) - 1, 0) * indent_mapping
+            description_indent = sum(
+                indent_sequence
+                if isinstance(parent, list)
+                else indent_mapping
+                if isinstance(child, t.Mapping)
+                else 0  # Block sequences used as mapping values are indentless.
+                for parent, child in zip(dumper.containers, dumper.containers[1:])
             )
         description_threshold = (
             width - description_indent - len(f"description{y.prefix_colon or ''}: ")
