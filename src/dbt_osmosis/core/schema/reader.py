@@ -10,6 +10,7 @@ Thread-safety:
 import threading
 import typing as t
 from collections import OrderedDict
+from itertools import pairwise
 from pathlib import Path
 
 import ruamel.yaml
@@ -216,10 +217,15 @@ def _normalize_quoted_scalar_style(
     return PlainScalarString(scalar)
 
 
-def _nested_column_description_indent(path: tuple[str, ...], indent_mapping: int) -> int:
+def _nested_column_description_indent(
+    path: tuple[str, ...], indent_mapping: int, indent_sequence: int
+) -> int:
     if len(path) < 3 or path[-3:] != ("columns", "[]", "description"):
         return 0
-    return max(len(path) - 1, 0) * indent_mapping
+    return sum(
+        indent_sequence if part == "[]" else indent_mapping if following != "[]" else 0
+        for part, following in pairwise(path)
+    )
 
 
 def _mark_yaml_caches_dirty(path: Path) -> None:
@@ -248,6 +254,7 @@ def _normalize_managed_quote_styles(
     width: int,
     prefix_colon: str | None,
     indent_mapping: int,
+    indent_sequence: int,
     path: tuple[str, ...] = (),
 ) -> t.Any:
     """Convert unanchored managed quoted scalars to plain strings in place."""
@@ -258,7 +265,9 @@ def _normalize_managed_quote_styles(
             value,
             width=width,
             prefix_colon=prefix_colon,
-            description_indent=_nested_column_description_indent(path, indent_mapping),
+            description_indent=_nested_column_description_indent(
+                path, indent_mapping, indent_sequence
+            ),
         )
     if isinstance(value, dict):
         _normalize_managed_mapping_quote_styles(
@@ -266,6 +275,7 @@ def _normalize_managed_quote_styles(
             width=width,
             prefix_colon=prefix_colon,
             indent_mapping=indent_mapping,
+            indent_sequence=indent_sequence,
             path=path,
         )
     elif isinstance(value, (CommentedSeq, list)):
@@ -274,6 +284,7 @@ def _normalize_managed_quote_styles(
             width=width,
             prefix_colon=prefix_colon,
             indent_mapping=indent_mapping,
+            indent_sequence=indent_sequence,
             path=path,
         )
     return value
@@ -285,6 +296,7 @@ def _normalize_managed_mapping_quote_styles(
     width: int,
     prefix_colon: str | None,
     indent_mapping: int,
+    indent_sequence: int,
     path: tuple[str, ...],
 ) -> None:
     for key, item in list(value.items()):
@@ -293,6 +305,7 @@ def _normalize_managed_mapping_quote_styles(
             width=width,
             prefix_colon=prefix_colon,
             indent_mapping=indent_mapping,
+            indent_sequence=indent_sequence,
             path=path,
         )
         normalized_item = _normalize_managed_quote_styles(
@@ -300,6 +313,7 @@ def _normalize_managed_mapping_quote_styles(
             width=width,
             prefix_colon=prefix_colon,
             indent_mapping=indent_mapping,
+            indent_sequence=indent_sequence,
             path=_mapping_item_path(path, key),
         )
         if normalized_key is not key or normalized_item is not item:
@@ -332,6 +346,7 @@ def _normalize_managed_sequence_quote_styles(
     width: int,
     prefix_colon: str | None,
     indent_mapping: int,
+    indent_sequence: int,
     path: tuple[str, ...],
 ) -> None:
     for index, item in enumerate(list(value)):
@@ -340,6 +355,7 @@ def _normalize_managed_sequence_quote_styles(
             width=width,
             prefix_colon=prefix_colon,
             indent_mapping=indent_mapping,
+            indent_sequence=indent_sequence,
             path=(*path, "[]"),
         )
         if normalized is not item:
@@ -363,6 +379,7 @@ def _filtered_yaml_content(original_content: t.Any, yaml_handler: ruamel.yaml.YA
             width=t.cast("int", yaml_handler.width),
             prefix_colon=yaml_handler.prefix_colon,
             indent_mapping=t.cast("int", yaml_handler.map_indent),
+            indent_sequence=t.cast("int", yaml_handler.sequence_indent),
         )
     return filtered_content
 
