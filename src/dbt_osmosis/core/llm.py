@@ -336,7 +336,7 @@ def _build_anthropic_client() -> tuple[t.Any, str]:
     return _build_openai_compatible_client(
         base_url=os.getenv("ANTHROPIC_BASE_URL", "https://api.anthropic.com/v1"),
         api_key=os.getenv("ANTHROPIC_API_KEY"),
-        model_engine=os.getenv("ANTHROPIC_MODEL", "claude-3-5-haiku-latest"),
+        model_engine=os.getenv("ANTHROPIC_MODEL", "claude-haiku-4-5"),
         missing_key_message=(
             "Anthropic environment variables ANTHROPIC_API_KEY not set for anthropic provider"
         ),
