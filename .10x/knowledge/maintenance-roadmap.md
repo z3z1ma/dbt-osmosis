@@ -1,6 +1,6 @@
 Status: active
 Created: 2026-11-16
-Updated: 2026-12-01
+Updated: 2026-12-02
 
 # dbt-osmosis maintenance roadmap
 
@@ -153,3 +153,16 @@ Prioritize the new report by [@kkawazoe](https://github.com/z3z1ma/dbt-osmosis/i
 Independent ruamel0.19.1 observations reproduce45plain/5folded short descriptions among50model columns and50source columns. Actual `yaml refactor` on an original local project produces85plain/15folded among100short descriptions, repeats the wrong output, and creates no database. Installed ruamel retains alias objects until whole-document serialization; `object_keeper` length therefore measures neither ancestry nor indentation. The bounded correction uses live traversal ancestry, exact key ownership and actual mapping/sequence indentation, retaining #311 nested long-description wrapping, explicit block/scalar semantics and unrelated YAML. The reporter's diagnosis was independently checked rather than adopting its suggested fix verbatim.
 
 Independent implementation review passed. Each Core1.8/1.12 baseline passed86distinct local tests, including actual `yaml refactor` dry-run and two normal runs: all100short descriptions remain plain; long/multiline styles, semantic values and unrelated exposure data survive; no consumer database is created. Direct tests cover measured exact-fit/+1 boundaries for models/sources, four indentation configurations, aliases/MappingProxy, key identity and exception cleanup. Ruff/format/diff checks pass; type checking reports zero errors (warnings remain visible). Exact-head CI, fresh-main integration and post-main validation remain pending at this published record; canonical PR evidence will hold final receipts.
+
+
+## Core 1.12.8 and migration targeting audit (2026-12-02)
+
+The formatter iteration above merged in [#498](https://github.com/z3z1ma/dbt-osmosis/pull/498) at `b65ca93055a1241e44c047d8b49f72de0fd5121a`. Main Tests46692949832 passed25executed jobs with1scheduled-canaryskip; lint46692949960 passed. Automatic Release46698790184 validation passed and both PyPI/release-notes publication steps skipped. These outcomes were rechecked2026-12-02; latest release remains v1.6.0. The observed backlog contains zero issues and only excluded draft#468, which remains untouched.
+
+Owner: `.10x/tickets/2026-12-02-core128-planner-audit.md`. Official [Core1.12.8 PyPI release](https://pypi.org/project/dbt-core/1.12.8/) and [release notes](https://github.com/dbt-labs/dbt/releases/tag/v1.12.8) were checked: this December2 Python release fixes adapter config recognition in JSONschema validation. No dependency bound or engine-support claim follows from the release number. First validate the exact installed1.12.8 against current git main and the existing stable-lane contract plus actual local DuckDB producer/consumer. Only after that gate, inspect alias/source-identifier targeting through offline migration-plan CLI output; never execute the generated migrations.
+
+The last executed scheduled stable canary is Tests46381908174/job141722884144 on44b89f2, November30: actual Python3.13.18/Core1.12.7/dbt-duckdb1.11.1/adapters1.24.6,1417passed/11skipped. Separately, main's blocking latest-core1.12 job142805275901 executed Core1.12.7 and passed1511tests/11skipped. Neither historical result validates1.12.8. The local new-version audit and any eventual narrow implementation results belong to the owner ticket; Rust full/OSS2.x artifact evidence remains separate.
+
+The exact1.12.8 gate now passes on original mainb65ca930 with Python3.13.14/dbt-duckdb1.11.1/adapters1.24.6/DuckDB2.0.1: pipcheck101packages clean,39files/0typeerrors, actual parse/import/help and1511tests passed/11skipped. Real local dbt run/docs generate produced manifestv12/catalogv1 metadata1.12.8, and actual catalog-backed YAML documentation retained seven expected physical names/types, punctuation/non-ASCII distinctions and user metadata. This is measured Core/DuckDB evidence, not a new engine-support policy; independent evidence review passed.
+
+After that gate, actual `migration plan` reproduces incorrect targets for model `accounts` aliased to `physical_accounts` and source `source_accounts` with that identifier: both forward and rollback SQL use logical names. Parent activated `.10x/specs/migration-physical-identifier.md`; implementation owner `.10x/tickets/2026-12-02-migration-physical-identifier.md` corrects physical identifier selection only, preserving existing schema qualification and SQL renderer. Original inputs remain unchanged and no migration SQL was executed. Existing literal-dot/embedded-quote rendering remains a separately measured boundary in the audit, not an executable-SQL certification.
