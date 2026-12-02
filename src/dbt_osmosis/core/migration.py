@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
 
-from dbt.contracts.graph.nodes import ResultNode
+from dbt.contracts.graph.nodes import ResultNode, SourceDefinition
 
 if t.TYPE_CHECKING:
     from dbt_osmosis.core.dbt_protocols import YamlRefactorContextProtocol
@@ -419,7 +419,8 @@ class MigrationPlanner:
         """
         from dbt_osmosis.core.diff import ChangeCategory
 
-        table_name = self._quote_identifier(f"{node.schema}.{node.name}")
+        identifier = node.identifier if isinstance(node, SourceDefinition) else node.alias
+        table_name = self._quote_identifier(f"{node.schema}.{identifier}")
 
         if change.category == ChangeCategory.COLUMN_ADDED:
             return self._plan_column_added(t.cast("ColumnAdded", change), table_name)
