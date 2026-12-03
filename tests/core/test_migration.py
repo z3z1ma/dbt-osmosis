@@ -291,7 +291,7 @@ def test_migration_planner_quote_identifier(yaml_context: YamlRefactorContext):
 
     if planner._dialect == "duckdb":
         quoted = planner._quote_identifier("my_schema.my_table")
-        assert '"my_schema"."my_table"' == quoted
+        assert '"my_schema.my_table"' == quoted
 
         quoted = planner._quote_identifier("my_table")
         assert '"my_table"' == quoted

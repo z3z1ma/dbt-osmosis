@@ -420,7 +420,12 @@ class MigrationPlanner:
         from dbt_osmosis.core.diff import ChangeCategory
 
         identifier = node.identifier if isinstance(node, SourceDefinition) else node.alias
-        table_name = self._quote_identifier(f"{node.schema}.{identifier}")
+        if self._dialect == "duckdb":
+            table_name = (
+                f"{self._quote_identifier(node.schema)}.{self._quote_identifier(identifier)}"
+            )
+        else:
+            table_name = self._quote_identifier(f"{node.schema}.{identifier}")
 
         if change.category == ChangeCategory.COLUMN_ADDED:
             return self._plan_column_added(t.cast("ColumnAdded", change), table_name)
@@ -600,7 +605,11 @@ class MigrationPlanner:
         Returns:
             Quoted identifier
         """
-        # Split schema.table if present
+        # DuckDB callers supply raw components, never prequoted SQL or qualification.
+        if self._dialect == "duckdb":
+            return '"' + identifier.replace('"', '""') + '"'
+
+        # Preserve existing qualification handling for other dialects.
         parts = identifier.split(".")
 
         if self._dialect == "sqlserver":
