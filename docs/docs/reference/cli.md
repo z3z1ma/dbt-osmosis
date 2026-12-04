@@ -230,6 +230,18 @@ Important options:
 
 This command runs schema diff detection and renders migration plans through the core migration planner. It does not execute migration SQL.
 
+Migration planning requires observed columns for every selected relation. If column collection
+returns no usable metadata, the command fails before rendering or writing any plan. A missing
+catalog entry may still use introspection when enabled. Check the named relation and catalog coverage, enable introspection when
+appropriate, and remove column filters that exclude all metadata. An empty result is not proof
+that every YAML column was dropped; an existing output file remains unchanged on this error.
+
+DuckDB plans retain the database component when attachments are configured or the relation is
+outside the configured primary database. Each raw database, schema, table and column component
+is quoted separately. Ordinary primary-database plans without attachments retain schema/table
+qualification. This does not validate the accuracy of nonempty metadata in an upstream catalog.
+
+
 ## `dbt-osmosis validate`
 
 Validation helpers.

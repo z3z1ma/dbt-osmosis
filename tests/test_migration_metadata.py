@@ -60,7 +60,7 @@ def _consumer(producer, tmp_path):
     yaml = YAML()
     profiles_path = project / "profiles.yml"
     profiles = yaml.load(profiles_path.read_text())
-    profiles["case_fixture"]["outputs"]["local"]["read_only"] = True
+    profiles["case_fixture"]["outputs"]["local"]["config_options"] = {"access_mode": "read_only"}
     yaml.dump(profiles, profiles_path)
     return project
 
@@ -243,6 +243,14 @@ def test_strict_comparison_handles_unavailable_collection(metadata_producer, tmp
     with YamlRefactorContext(
         project=create_dbt_project_context(config), settings=settings
     ) as context:
+        # Check the effective adapter connection, not just an accepted profile key.
+        _, access = context.project.adapter.execute(
+            "select current_setting('access_mode'), readonly from duckdb_databases() "
+            "where database_name=current_database()",
+            auto_begin=False,
+            fetch=True,
+        )
+        assert tuple(access.rows[0]) == ("read_only", True)
         node = context.project.manifest.nodes["model.case_fixture.accounts"]
         with mock.patch.object(
             context.project.adapter,

@@ -1,6 +1,6 @@
 Status: active
 Created: 2026-11-16
-Updated: 2026-12-02
+Updated: 2026-12-04
 
 # dbt-osmosis maintenance roadmap
 
@@ -176,3 +176,17 @@ Owner: `.10x/tickets/2026-12-03-duckdb-migration-components.md`; active contract
 Current upstream inventory, independently checked by the maintainer: [dbt-oss2.0.15](https://pypi.org/project/dbt-oss/) was published December3; [dbt-duckdb1.11.1](https://pypi.org/project/dbt-duckdb/) remains the October26 release. The OSS bootstrap package's release number does not validate native producer provenance or runtime parity. No fixture refresh or support-policy change follows. Next gate remains an independently measured caller-visible gap; broader cross-dialect quoting and database qualification are unverified, deliberately separate decisions. Local test/review/CI receipts belong to the owner ticket and canonical PR.
 
 Local implementation validation now passes 161 affected tests on each of Core1.8.10 and1.12.8, including separately generated real producer catalogs and actual model/source migration CLI JSON/SQL. Core/CLI type checking reports zero errors; dependency consistency and changed-file lint/format pass. The review candidate is `50f380e15b37a52108cfcd7b0c752a928c952ed6`; exact review and integration receipts remain the next required gates, not a completed merge claim.
+
+
+## Attached DuckDB migration identity and incomplete metadata (2026-12-04)
+
+The raw-component fix merged as [#500](https://github.com/z3z1ma/dbt-osmosis/pull/500) at `b8fc3df776ec87e30dca411fb13918246f09d4e7`. Rechecked main Tests47136864527: 25 executed jobs passed, one scheduled canary skipped; lint47136864371 passed. Automatic Release47142886131 validated successfully and skipped both PyPI and release-notes publication. Latest GitHub release remains v1.6.0. Authenticated inventory is zero issues and only excluded draft #468, which remains untouched.
+
+Owner: `.10x/tickets/2026-12-04-duckdb-migration-catalog.md`; active contracts: `.10x/specs/duckdb-migration-catalog.md` and `.10x/specs/migration-required-metadata.md`. Genuine local live introspection distinguishes attached INTEGER from same-name primary VARCHAR, but existing migration SQL loses the catalog and targets the primary relation. An attached alias may be dbt's configured database while the SQL default remains primary; [ATTACH](https://duckdb.org/docs/2.0/sql/statements/attach) and [USE](https://duckdb.org/docs/2.0/sql/statements/use) are distinct operations. Preserve raw catalog qualification whenever attachments or a different/unknown default make omission unsafe, retaining ordinary no-attachment primary output.
+
+Separately, a catalog miss or empty introspection result currently becomes YAML-only removals, and severity filtering can conceal incomplete comparisons as a complete plan. Migration planning must reject empty observed columns before classification/filter/export, with actionable node/relation diagnostics and no partial output; global YAML semantics and known-column comparisons remain unchanged. The upstream producer can also misattribute nonempty catalog contents across attached databases; that is a distinct uncorrected boundary, not evidence for trusting or rewriting the artifact. Live local metadata supplies the target proof.
+
+Primary upstream publication metadata rechecked December4: [Core1.12.8](https://pypi.org/project/dbt-core/1.12.8/) published December2, [OSS2.0.15](https://pypi.org/project/dbt-oss/2.0.15/) December3, [dbt-duckdb1.11.1](https://pypi.org/project/dbt-duckdb/1.11.1/) October26, and [dbt-bigquery1.12.5](https://pypi.org/project/dbt-bigquery/1.12.5/) December3. These numbers do not qualify new runtime/engine combinations; no native OSS producer or BigQuery warehouse was exercised in this pass. Dependency bounds and existing support policy remain unchanged. Local evidence, review and integration receipts follow in the owning ticket/canonical PR; no migration SQL is executed.
+
+
+The two runtime corrections now pass202 distinct local tests on Core1.12.8 and201/1explicit unsupported-profile skip on Core1.8.10. Genuine live CLI covers primary/attached models and sources, alias-free attachment and supported session-default changes; missing metadata fails before classification/filter/export, preserving existing output files. The metadata fixture verifies actual read-only adapter mode and YAML/database hashes. Independent runtime review parsed56 forward/supported rollback statements and found no runtime defects; its ignored-profile-setting and documentation findings were corrected before final rereview. Current source-only attachment catalogs were correct, while the old1.8 producer misattributed attached INTEGER to primary VARCHAR and omitted the source. That version-specific producer boundary remains uncorrected; successful nonempty catalog ingestion is not a guarantee of catalog truth. Exact review/integration receipts are tracked by the owner ticket/canonical PR. No broader dialect, warehouse or engine support claim follows.
