@@ -12,6 +12,7 @@ changes detected by the SchemaDiff engine. It supports:
 
 from __future__ import annotations
 
+import string
 import typing as t
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -30,9 +31,11 @@ from dbt_osmosis.core.diff import (
     ColumnTypeChanged,
     SchemaChange,
     SchemaDiffResult,
+    _require_database_columns,
 )
 
 _BACKTICK_DIALECTS = frozenset({"bigquery", "spark", "databricks"})
+_DUCKDB_IDENTIFIER_CASE_MAP = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 __all__ = [
     "MigrationFormat",
     "MigrationPlan",
@@ -286,6 +289,8 @@ class MigrationPlanner:
         Returns:
             MigrationPlan with SQL for all changes
         """
+        if result.yaml_columns:
+            _require_database_columns(result.node, result.database_columns)
         steps: list[MigrationStep] = []
 
         # Sort changes by dependency order
@@ -421,9 +426,17 @@ class MigrationPlanner:
 
         identifier = node.identifier if isinstance(node, SourceDefinition) else node.alias
         if self._dialect == "duckdb":
-            table_name = (
-                f"{self._quote_identifier(node.schema)}.{self._quote_identifier(identifier)}"
-            )
+            components = [node.schema, identifier]
+            credentials = self._context.project.runtime_cfg.credentials
+            configured_database = getattr(credentials, "database", None)
+            if node.database:
+                is_primary = isinstance(configured_database, str) and node.database.translate(
+                    _DUCKDB_IDENTIFIER_CASE_MAP
+                ) == configured_database.translate(_DUCKDB_IDENTIFIER_CASE_MAP)
+                # Attachments can change the session default independently of dbt's target.
+                if getattr(credentials, "attach", None) or not is_primary:
+                    components.insert(0, node.database)
+            table_name = ".".join(self._quote_identifier(part) for part in components)
         else:
             table_name = self._quote_identifier(f"{node.schema}.{identifier}")
 

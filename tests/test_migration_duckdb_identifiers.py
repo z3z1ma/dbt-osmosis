@@ -141,7 +141,9 @@ def test_raw_components_for_all_changes(
     ]
     context = SimpleNamespace(
         project=SimpleNamespace(
-            runtime_cfg=SimpleNamespace(credentials=SimpleNamespace(type="duckdb"))
+            runtime_cfg=SimpleNamespace(
+                credentials=SimpleNamespace(type="duckdb", database=node.database)
+            )
         )
     )
     plan = MigrationPlanner(context).plan_for_result(

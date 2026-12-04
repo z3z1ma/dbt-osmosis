@@ -21,11 +21,14 @@ from enum import Enum
 from dbt.contracts.graph.nodes import (  # pyright: ignore[reportPrivateImportUsage]
     ColumnInfo,
     ResultNode,
+    SourceDefinition,
 )
 from dbt_common.contracts.metadata import (
     ColumnMetadata,  # pyright: ignore[reportPrivateImportUsage]
 )
 from rapidfuzz import fuzz, process
+
+from dbt_osmosis.core.exceptions import IntrospectionError
 
 if t.TYPE_CHECKING:
     from dbt_osmosis.core.dbt_protocols import YamlRefactorContextProtocol
@@ -272,6 +275,22 @@ class SchemaDiffResult:
         return [c for c in self.changes if c.severity == ChangeSeverity.SAFE]
 
 
+def _require_database_columns(
+    node: ResultNode, database_columns: dict[str, ColumnMetadata]
+) -> None:
+    """An empty metadata result does not establish that YAML columns were removed."""
+    if database_columns:
+        return
+    identifier = node.identifier if isinstance(node, SourceDefinition) else node.alias
+    raise IntrospectionError(
+        f"Cannot plan migrations for {node.unique_id}: no usable column metadata for "
+        f"database={node.database!r}, schema={node.schema!r}, identifier={identifier!r}. "
+        "Provide a catalog containing this relation's columns or enable introspection and "
+        "verify that the relation is accessible; also check column ignore patterns. "
+        "An empty result is not evidence that every column was removed."
+    )
+
+
 class SchemaDiff:
     """Schema change detection and comparison engine.
 
@@ -292,10 +311,12 @@ class SchemaDiff:
         *,
         fuzzy_match_threshold: float = 85.0,
         detect_column_renames: bool = True,
+        require_database_columns: bool = False,
     ) -> None:
         self._context = context
         self._fuzzy_match_threshold = fuzzy_match_threshold
         self._rename_detection_enabled = detect_column_renames
+        self._require_database_columns = require_database_columns
 
     def compare_node(self, node: ResultNode) -> SchemaDiffResult:
         """Compare a single node's YAML schema with database schema.
@@ -313,6 +334,8 @@ class SchemaDiff:
 
         # Get database columns
         database_columns = get_columns(self._context, node)
+        if self._require_database_columns:
+            _require_database_columns(node, database_columns)
 
         yaml_columns_by_name, database_columns_by_name = self._comparison_columns_by_name(
             node, yaml_columns, database_columns
