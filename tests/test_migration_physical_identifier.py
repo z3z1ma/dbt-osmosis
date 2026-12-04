@@ -113,7 +113,9 @@ def test_physical_target_for_all_changes(
     before = node.to_dict()
     context = SimpleNamespace(
         project=SimpleNamespace(
-            runtime_cfg=SimpleNamespace(credentials=SimpleNamespace(type="duckdb"))
+            runtime_cfg=SimpleNamespace(
+                credentials=SimpleNamespace(type="duckdb", database=node.database)
+            )
         )
     )
     planner = MigrationPlanner(context)
