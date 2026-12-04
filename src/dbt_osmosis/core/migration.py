@@ -30,6 +30,7 @@ from dbt_osmosis.core.diff import (
     ColumnTypeChanged,
     SchemaChange,
     SchemaDiffResult,
+    _require_database_columns,
 )
 
 _BACKTICK_DIALECTS = frozenset({"bigquery", "spark", "databricks"})
@@ -286,6 +287,8 @@ class MigrationPlanner:
         Returns:
             MigrationPlan with SQL for all changes
         """
+        if result.yaml_columns:
+            _require_database_columns(result.node, result.database_columns)
         steps: list[MigrationStep] = []
 
         # Sort changes by dependency order

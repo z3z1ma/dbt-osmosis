@@ -30,6 +30,7 @@ from dbt_osmosis.core.discovery import (
     discover_undocumented_columns,
     discover_undocumented_models,
 )
+from dbt_osmosis.core.exceptions import IntrospectionError
 from dbt_osmosis.core.generators import (
     DocumentationCheckResult,
     check_documentation,
@@ -2219,9 +2220,13 @@ def migration_plan_command(
             t.cast(t.Any, context),
             fuzzy_match_threshold=fuzzy_match_threshold,
             detect_column_renames=detect_column_renames,
+            require_database_columns=True,
         )
-        results = _filtered_diff_results(differ.compare_all(), severity)
-        plans = MigrationPlanner(t.cast(t.Any, context)).plan_for_results(results)
+        try:
+            results = _filtered_diff_results(differ.compare_all(), severity)
+            plans = MigrationPlanner(t.cast(t.Any, context)).plan_for_results(results)
+        except IntrospectionError as exc:
+            raise click.ClickException(str(exc)) from exc
 
     rendered = _render_migration_plans(plans, output_format, include_rollback=include_rollback)
     _write_or_echo(rendered, output, label="migration plan")
