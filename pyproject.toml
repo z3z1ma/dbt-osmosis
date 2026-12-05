@@ -61,7 +61,7 @@ proxy = ["mysql-mimic>=2.5.7"]
 dev = [
   "basedpyright>=1.38.4,<1.41.0",
   "ruff==0.17.6",
-  "pytest>=8.3.4,<9.2.0",
+  "pytest>=8.3.4,<9.3.0",
   "pytest-cov~=6.0",
   "hypothesis",
   "mutmut",
@@ -209,7 +209,7 @@ DEP002 = [
 dev = [
   "basedpyright>=1.38.4,<1.41.0",
   "ruff==0.17.6",
-  "pytest>=8.3.4,<9.2.0",
+  "pytest>=8.3.4,<9.3.0",
   "pytest-cov~=6.0",
   "hypothesis",
   "mutmut",
