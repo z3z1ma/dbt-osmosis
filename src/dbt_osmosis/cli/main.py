@@ -108,6 +108,8 @@ def _record_missing_workbench_module(
 
 
 def _check_workbench_app_dependencies() -> None:
+    from dbt_osmosis.workbench import PROFILING_MODULE
+
     missing: list[str] = []
     try:
         importlib.import_module("feedparser")
@@ -126,9 +128,9 @@ def _check_workbench_app_dependencies() -> None:
     except ImportError as e:
         _record_missing_workbench_module(missing, "streamlit_elements_fluence", e)
     try:
-        importlib.import_module("ydata_profiling")
+        importlib.import_module(PROFILING_MODULE)
     except ImportError as e:
-        _record_missing_workbench_module(missing, "ydata_profiling", e)
+        _record_missing_workbench_module(missing, PROFILING_MODULE, e)
 
     if missing:
         missing_modules = ", ".join(missing)

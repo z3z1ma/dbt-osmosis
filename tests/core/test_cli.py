@@ -867,10 +867,12 @@ def test_workbench_transitive_import_failure_has_workbench_extra_hint(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Workbench preflight should catch transitive import failures before Streamlit."""
+    from dbt_osmosis.workbench import PROFILING_MODULE
+
     monkeypatch.setattr("shutil.which", lambda name: "streamlit")
 
     def import_module(name: str) -> object:
-        if name == "ydata_profiling":
+        if name == PROFILING_MODULE:
             raise ImportError("No module named 'IPython'")
         return object()
 
@@ -880,7 +882,7 @@ def test_workbench_transitive_import_failure_has_workbench_extra_hint(
 
     assert result.exit_code != 0
     assert "Workbench optional dependencies are missing" in result.output
-    assert "ydata_profiling" in result.output
+    assert PROFILING_MODULE in result.output
     assert "IPython" in result.output
     assert "pip install dbt-osmosis[workbench]" in result.output
     run.assert_not_called()
