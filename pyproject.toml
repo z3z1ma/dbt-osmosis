@@ -19,14 +19,18 @@ classifiers = [
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
 ]
-requires-python = ">=3.10,<3.14"
+requires-python = ">=3.10,<3.15"
 
 dependencies = [
   "agate>=1.9,<2",
   "click>7,<9",
   "dbt-common>=1,<2",
-  "dbt-core>=1.8",
+  "dbt-core>=1.8; python_version < '3.14'",
+  "dbt-core>=1.12; python_version >= '3.14'",
+  # Mashumaro 3.17 first supports Python 3.14; older transitive versions can resolve but fail to import.
+  "mashumaro>=3.17; python_version >= '3.14'",
   "dbt-core-interface>=1.1.7",
   "packaging>=24,<27",
   "ruamel.yaml>=0.17,<0.20",
@@ -43,7 +47,15 @@ workbench = [
   "pandas>=2.2,<3",
   "streamlit>=1.45.0,<2.0",
   "streamlit-ace~=0.1.1",
-  "ydata-profiling>=4.17.0",
+  "ydata-profiling>=4.17.0; python_version < '3.14'",
+  # The legacy profiler can resolve a visions release that still imports imghdr.
+  "standard-imghdr>=3.13; python_version == '3.13'",
+  "fg-data-profiling>=4.20,<5; python_version >= '3.14'",
+  # Numba 0.62.x does not support Python 3.14 despite resolving in some installers.
+  "numba>=0.63; python_version >= '3.14'",
+  # Older profiler dependencies resolve on 3.14 but fail at import.
+  "pydantic>=2.13; python_version >= '3.14'",
+  "visions>=0.8; python_version >= '3.14'",
   "ipython>=8,<9",
   "feedparser~=6.0.12",
   "streamlit-elements-fluence>=0.1.4",
@@ -75,7 +87,6 @@ dev = [
 
 [tool.uv]
 exclude-newer = "7 days"
-override-dependencies = ["protobuf>=5.0,<6.0"]
 
 [tool.ruff]
 line-length = 100
@@ -188,11 +199,16 @@ skip_covered = false
 [tool.deptry]
 known_first_party = ["dbt_osmosis"]
 optional_dependencies_dev_groups = ["dev"]
-package_module_name_map = { "azure-identity" = ["azure"], "dbt-common" = ["dbt_common"], "streamlit-elements-fluence" = ["streamlit_elements_fluence"], "ydata-profiling" = ["ydata_profiling"] }
+package_module_name_map = { "azure-identity" = ["azure"], "dbt-common" = ["dbt_common"], "streamlit-elements-fluence" = ["streamlit_elements_fluence"], "ydata-profiling" = ["ydata_profiling"], "fg-data-profiling" = ["data_profiling"] }
 
 [tool.deptry.per_rule_ignores]
 DEP002 = [
   "streamlit-ace",
+  "numba",
+  "mashumaro",
+  "pydantic",
+  "standard-imghdr",
+  "visions",
   "ipython",
   "setuptools",
   "basedpyright",

@@ -17,7 +17,6 @@ import dbt.config.profile as dbt_profile
 import feedparser
 import pandas as pd
 import streamlit as st
-import ydata_profiling
 from dbt_common.clients.system import get_env
 from dbt_common.context import set_invocation_context
 from streamlit import session_state as state
@@ -41,6 +40,11 @@ from dbt_osmosis.workbench.components.feed import RssFeed
 from dbt_osmosis.workbench.components.preview import Preview
 from dbt_osmosis.workbench.components.profiler import Profiler
 from dbt_osmosis.workbench.components.renderer import Renderer
+
+if sys.version_info >= (3, 14):
+    from data_profiling import ProfileReport
+else:
+    from ydata_profiling import ProfileReport
 
 st.set_page_config(page_title="dbt-osmosis Workbench", page_icon="🌊", layout="wide")
 
@@ -490,16 +494,15 @@ def run_query() -> None:
         state.app.query_result_rows = output
 
 
-def build_profile_report(minimal: bool = True) -> ydata_profiling.ProfileReport:
+def build_profile_report(minimal: bool = True) -> ProfileReport:
     """Build a profile report for a given dataframe.
 
-    This is a wrapper around the ydata_profiling library. It is cached to avoid
-    re-running the report every time the user changes the SQL query.
+    Use the profiling package supported by this Python version.
     """
-    return state.app.query_result_df.profile_report(minimal=minimal)
+    return ProfileReport(state.app.query_result_df, minimal=minimal)
 
 
-def convert_profile_report_to_html(profile: ydata_profiling.ProfileReport) -> str:
+def convert_profile_report_to_html(profile: ProfileReport) -> str:
     """Convert a profile report to HTML."""
     return profile.to_html()
 
