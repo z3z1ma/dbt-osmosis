@@ -22,6 +22,7 @@ from dbt_osmosis.core.validation import (
     ValidationReport,
 )
 from dbt_osmosis.core.voice_learning import ProjectStyleProfile
+from tests.support import create_temp_project_copy
 
 
 @pytest.fixture(scope="module")
@@ -42,6 +43,32 @@ def test_cli_group(runner: CliRunner) -> None:
     assert "migration" in result.output
     assert "validate" in result.output
     assert "analyze" in result.output
+
+
+def test_yaml_organize_does_not_duplicate_relative_project_root(
+    runner: CliRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = create_temp_project_copy(Path("demo_duckdb"), tmp_path)
+    monkeypatch.chdir(tmp_path)
+
+    result = runner.invoke(
+        cli,
+        [
+            "yaml",
+            "organize",
+            "--project-dir",
+            project.name,
+            "--profiles-dir",
+            project.name,
+            "--target",
+            "test",
+            "--auto-apply",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert not (project / project.name).exists()
+    assert (project / "models" / "test" / "main" / "customers.yml").is_file()
 
 
 def test_yaml_group(runner: CliRunner) -> None:

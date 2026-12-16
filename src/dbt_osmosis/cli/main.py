@@ -234,7 +234,7 @@ def dbt_opts(func: t.Callable[P, T]) -> t.Callable[P, T]:
 
     @click.option(
         "--project-dir",
-        type=click.Path(exists=True, dir_okay=True, file_okay=False),
+        type=click.Path(exists=True, dir_okay=True, file_okay=False, resolve_path=True),
         default=discover_project_dir,
         help="Which directory to look in for the dbt_project.yml file. Default is the current working directory and its parents.",
     )
