@@ -92,9 +92,11 @@ def _import_workbench_app_with_stubs(monkeypatch):
     pandas = types.ModuleType("pandas")
     pandas.DataFrame = _DataFrame
     monkeypatch.setitem(sys.modules, "pandas", pandas)
-    ydata_profiling = types.ModuleType("ydata_profiling")
-    ydata_profiling.ProfileReport = type("ProfileReport", (), {})
-    monkeypatch.setitem(sys.modules, "ydata_profiling", ydata_profiling)
+    from dbt_osmosis.workbench import PROFILING_MODULE
+
+    profiling = types.ModuleType(PROFILING_MODULE)
+    profiling.ProfileReport = type("ProfileReport", (), {})
+    monkeypatch.setitem(sys.modules, PROFILING_MODULE, profiling)
 
     monkeypatch.setitem(
         sys.modules,

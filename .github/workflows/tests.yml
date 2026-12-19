@@ -64,6 +64,9 @@ jobs:
             dbt-duckdb-version: "1.10.1"
           - dbt-version: "1.12.0"
             dbt-duckdb-version: "1.11.0"
+          - python-version: "3.14"
+            dbt-version: "1.12.0"
+            dbt-duckdb-version: "1.11.0"
         exclude:
           - python-version: "3.13"
             dbt-version: "1.8.0"
@@ -99,6 +102,25 @@ jobs:
       - name: Install matrix dependencies
         run: |
           uv --no-config pip install --python "$VIRTUAL_ENV/bin/python" -e ".[dev,openai,duckdb]" "dbt-core~=${{ matrix.dbt-version }}" "dbt-duckdb~=${{ matrix.dbt-duckdb-version }}" "$DBT_ADAPTERS_CONSTRAINT"
+
+      - name: Smoke test Workbench profiling on Python 3.13 and 3.14
+        if: ${{ matrix.dbt-version == '1.12.0' && (matrix.python-version == '3.13' || matrix.python-version == '3.14') }}
+        run: |
+          WORKBENCH_ENV="$RUNNER_TEMP/dbt-osmosis-workbench-${{ matrix.python-version }}"
+          uv venv --python "${{ matrix.python-version }}" "$WORKBENCH_ENV"
+          uv --no-config pip install --python "$WORKBENCH_ENV/bin/python" -e ".[workbench]" "dbt-core~=${{ matrix.dbt-version }}" "dbt-duckdb~=${{ matrix.dbt-duckdb-version }}" "$DBT_ADAPTERS_CONSTRAINT"
+          "$WORKBENCH_ENV/bin/python" - <<'PY'
+          from importlib import import_module
+          from pandas import DataFrame
+          from dbt_osmosis.cli.main import _check_workbench_app_dependencies
+          from dbt_osmosis.workbench import PROFILING_MODULE
+
+          _check_workbench_app_dependencies()
+          profile = import_module(PROFILING_MODULE).ProfileReport(
+              DataFrame({"example": [1, 2, 3]}), minimal=True
+          )
+          assert "example" in profile.to_html()
+          PY
 
       - name: Assert installed versions
         run: |

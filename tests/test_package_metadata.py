@@ -45,15 +45,25 @@ def test_dbt_core_dependency_remains_open_for_future_canaries() -> None:
         if re.split(r"[<>=!~;\[]", dep, maxsplit=1)[0].lower() == "dbt-core"
     ]
 
-    assert dbt_core_requirements == ["dbt-core>=1.8"]
-    assert all("<" not in requirement for requirement in dbt_core_requirements)
-    assert all("~=" not in requirement for requirement in dbt_core_requirements)
+    assert dbt_core_requirements == [
+        "dbt-core>=1.8; python_version < '3.14'",
+        "dbt-core>=1.12; python_version >= '3.14'",
+    ]
+    specifiers = [requirement.split(";", 1)[0] for requirement in dbt_core_requirements]
+    assert all("<" not in specifier and "~=" not in specifier for specifier in specifiers)
+
+
+def test_python314_requires_a_compatible_mashumaro_only_on_new_python() -> None:
+    dependencies = _pyproject()["project"]["dependencies"]
+    assert [dep for dep in dependencies if dep.startswith("mashumaro")] == [
+        "mashumaro>=3.17; python_version >= '3.14'"
+    ]
 
 
 def test_docs_state_audited_support_and_future_canary_policy() -> None:
     required_policy_phrases = (
         "Audited blocking support covers dbt Core 1.8.x through 1.12.x",
-        "package metadata intentionally remains `dbt-core>=1.8` without an upper bound",
+        "package metadata has no upper bound on dbt Core",
         "Future dbt Core minors are canary-only until explicitly audited",
         "Install a dbt adapter version that is compatible with the dbt Core runtime",
     )
@@ -109,6 +119,7 @@ def test_base_dependencies_and_optional_extras_are_intentional() -> None:
     assert "openai" not in workbench_packages
     assert "pandas" in workbench_packages
     assert "ydata-profiling" in workbench_packages
+    assert "fg-data-profiling" in workbench_packages
     assert "ipython" in workbench_packages
     assert "streamlit>=1.45.0,<2.0" in extras["workbench"]
     assert "setuptools>=70,<81" in extras["workbench"]
