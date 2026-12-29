@@ -41,6 +41,12 @@ jobs:
         run: |
           uv lock --check
 
+      - name: Check frozen runtime dependency consistency
+        run: |
+          uv sync --frozen --no-dev --extra duckdb
+          uv pip check --python .venv/bin/python
+          .venv/bin/dbt-osmosis --version
+
   tests:
     name: Run pytest
     runs-on: ubuntu-latest
