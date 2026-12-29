@@ -404,16 +404,17 @@ class TableAliasRule(LintRule):
         violations: list[LintViolation] = []
 
         # Find all table aliases in JOIN and FROM clauses
-        for join in ast.find_all(exp.Join):
-            if join.alias and len(join.alias) < self.min_length:
-                line = self._find_line_number(sql, str(join.alias))
+        for table in ast.find_all(exp.Table):
+            if table.alias and len(table.alias) < self.min_length:
                 violations.append(
                     LintViolation(
                         rule_id=self.rule_id,
-                        message=f"Table alias '{join.alias}' is too short (min: {self.min_length})",
+                        message=f"Table alias '{table.alias}' is too short (min: {self.min_length})",
                         level=self.level,
-                        line=line,
-                        sql_snippet=str(join.alias),
+                        # A short alias also occurs inside other words, so take the
+                        # position from the parser instead of searching the SQL.
+                        line=table.args["alias"].this.meta.get("line"),
+                        sql_snippet=table.alias,
                     )
                 )
 

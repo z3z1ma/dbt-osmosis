@@ -490,15 +490,22 @@ class TestTableAliasRule:
         assert rule.min_length == 5
 
     def test_short_alias_violation(self):
-        """Test detecting short aliases in joins."""
+        """Test detecting short table aliases in FROM and JOIN clauses."""
         rule = TableAliasRule(min_length=3)
-        sql = "SELECT * FROM users u JOIN orders o ON u.id = o.user_id"
+        sql = "SELECT u.id\nFROM users u\nJOIN orders AS o ON u.id = o.user_id"
         ast = parse(sql)[0]
 
         violations = rule(ast, sql)
 
-        # Should find at least one short alias
-        assert len(violations) >= 0  # May or may not detect depending on sqlglot parsing
+        assert sorted((v.sql_snippet, v.line) for v in violations) == [("o", 3), ("u", 2)]
+
+    def test_table_without_alias_clean(self):
+        """Test that short table names without an alias pass."""
+        rule = TableAliasRule(min_length=3)
+        sql = "WITH a AS (SELECT id FROM users) SELECT a.id FROM a JOIN db.b ON a.id = b.id"
+        ast = parse(sql)[0]
+
+        assert rule(ast, sql) == []
 
     def test_long_alias_clean(self):
         """Test that long aliases pass."""
