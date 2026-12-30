@@ -479,3 +479,29 @@ jobs:
           run_smoke workbench ".[workbench]"
           run_smoke duckdb ".[duckdb]"
           run_smoke proxy ".[proxy]"
+
+      - name: Check frozen Workbench runtime on Python 3.13
+        env:
+          DO_NOT_TRACK: "1"
+          DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+          MPLCONFIGDIR: ${{ runner.temp }}/dbt-osmosis-mpl
+        run: |
+          python -m pip install --constraint=.github/workflows/constraints.txt uv
+          uv sync --frozen --no-dev --extra duckdb --extra workbench --python 3.13
+          uv pip check --python .venv/bin/python
+          .venv/bin/dbt-osmosis workbench --help >/dev/null
+          .venv/bin/python - <<'PY'
+          import json
+
+          import pandas as pd
+          from scipy.stats import pearsonr
+          from ydata_profiling import ProfileReport
+
+          assert abs(pearsonr([1, 2, 3, 4], [2, 4, 6, 8]).statistic - 1) < 1e-10
+          report = ProfileReport(
+              pd.DataFrame({"a": [1, 2, 3], "b": [2, 4, 6]}),
+              minimal=True,
+              progress_bar=False,
+          )
+          assert "variables" in json.loads(report.to_json())
+          PY
