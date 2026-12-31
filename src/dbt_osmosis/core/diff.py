@@ -12,6 +12,7 @@ between YAML definitions and the actual database schema. It supports:
 
 from __future__ import annotations
 
+import re
 import typing as t
 from collections import Counter
 from dataclasses import dataclass, field
@@ -33,6 +34,7 @@ from dbt_osmosis.core.exceptions import IntrospectionError
 if t.TYPE_CHECKING:
     from dbt_osmosis.core.dbt_protocols import YamlRefactorContextProtocol
 
+_FIXED_POINT_TYPES = {"numeric", "decimal", "number", "dec"}
 _INTEGER_NARROWING_ORDER = ["bigint", "int", "integer", "smallint", "tinyint"]
 
 __all__ = [
@@ -77,8 +79,6 @@ def _is_renamed_add_or_remove(
 
 def _extract_type_precision(type_str: str) -> tuple[str, int | None, int | None]:
     """Extract base type, precision, and scale from a type string."""
-    import re
-
     match = re.match(r"(\w+)(?:\((\d+)(?:,(\d+))?\))?", type_str.lower())
     if match:
         base = match.group(1)
@@ -86,6 +86,15 @@ def _extract_type_precision(type_str: str) -> tuple[str, int | None, int | None]
         scale = int(match.group(3)) if match.group(3) else None
         return base, precision, scale
     return type_str.lower(), None, None
+
+
+def _fixed_point_digits(type_str: str) -> tuple[int, int] | None:
+    """Return whole and fractional digit capacity without assuming a default scale."""
+    match = re.fullmatch(r"(\w+)\((\d+),(\d+)\)", type_str.lower())
+    if match is None or match[1] not in _FIXED_POINT_TYPES:
+        return None
+    precision, scale = int(match[2]), int(match[3])
+    return precision - scale, scale
 
 
 def _has_precision_narrowed(
@@ -214,8 +223,8 @@ class ColumnTypeChanged(SchemaChange):
     """A column whose data type changed between YAML and database.
 
     The severity depends on the type change:
-    - SAFE: precision/width changes (e.g., varchar(50) -> varchar(100))
-    - MODERATE: compatible type changes (e.g., int -> bigint)
+    - SAFE: widening (e.g., varchar(50) -> varchar(100))
+    - MODERATE: narrowing (e.g., bigint -> int or decimal(10,2) -> decimal(10,0))
     - BREAKING: incompatible type changes (e.g., int -> text)
     """
 
@@ -679,7 +688,7 @@ class SchemaDiff:
             "boolean": {"bool", "boolean", "bit"},
             "timestamp": {"timestamp", "datetime", "timestamptz"},
             "date": {"date"},
-            "numeric": {"numeric", "decimal", "number", "dec"},
+            "numeric": _FIXED_POINT_TYPES,
         }
 
         # Check if types are in the same family
@@ -704,6 +713,13 @@ class SchemaDiff:
         Returns:
             True if the new type is narrower than the old type
         """
+        old_digits = _fixed_point_digits(old_type)
+        new_digits = _fixed_point_digits(new_type)
+        if old_digits is not None and new_digits is not None:
+            old_whole, old_fraction = old_digits
+            new_whole, new_fraction = new_digits
+            return new_whole < old_whole or new_fraction < old_fraction
+
         old_base, old_prec, old_scale = _extract_type_precision(old_type)
         new_base, new_prec, new_scale = _extract_type_precision(new_type)
 

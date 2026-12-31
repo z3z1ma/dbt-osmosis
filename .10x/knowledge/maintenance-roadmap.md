@@ -1,6 +1,6 @@
 Status: active
 Created: 2026-11-16
-Updated: 2026-12-04
+Updated: 2026-12-31
 
 # dbt-osmosis maintenance roadmap
 
@@ -190,3 +190,21 @@ Primary upstream publication metadata rechecked December4: [Core1.12.8](https://
 
 
 The two runtime corrections now pass202 distinct local tests on Core1.12.8 and201/1explicit unsupported-profile skip on Core1.8.10. Genuine live CLI covers primary/attached models and sources, alias-free attachment and supported session-default changes; missing metadata fails before classification/filter/export, preserving existing output files. The metadata fixture verifies actual read-only adapter mode and YAML/database hashes. Independent runtime review parsed56 forward/supported rollback statements and found no runtime defects; its ignored-profile-setting and documentation findings were corrected before final rereview. Current source-only attachment catalogs were correct, while the old1.8 producer misattributed attached INTEGER to primary VARCHAR and omitted the source. That version-specific producer boundary remains uncorrected; successful nonempty catalog ingestion is not a guarantee of catalog truth. Exact review/integration receipts are tracked by the owner ticket/canonical PR. No broader dialect, warehouse or engine support claim follows.
+
+## 2026-12-31: schema comparison before runtime expansion
+
+- Correct [explicit fixed-point narrowing](../tickets/2026-12-31-fixed-point-capacity.md)
+  in the existing Core path. The comparison must preserve change identities
+  and distinguish lost fractional digits from lost whole digits. Use the
+  same representability cases for any future read-only artifact comparison.
+- Keep [Core 1.12.8](https://pypi.org/project/dbt-core/1.12.8/),
+  [dbt 2.0.20](https://pypi.org/project/dbt/2.0.20/), and
+  [OSS 2.0.15](https://pypi.org/project/dbt-oss/2.0.15/) separate.
+  [Manifest v12](https://docs.getdbt.com/reference/artifacts/manifest-json)
+  alone does not establish runtime compatibility. Retain the pinned catalogs
+  until a new producer is independently validated.
+- [dbt-duckdb 1.12.0](https://pypi.org/project/dbt-duckdb/1.12.0/) requires
+  Python 3.11 or newer. Keep a compatible adapter on the Python 3.10 lane.
+  [dbt-core-interface 1.1.7](https://pypi.org/project/dbt-core-interface/1.1.7/)
+  still excludes Python 3.14. A standalone artifact reader would not resolve
+  #504 for the Core CLI or Workbench.

@@ -14,7 +14,13 @@ from dbt.contracts.graph.nodes import ColumnInfo
 from dbt_common.contracts.metadata import ColumnMetadata
 from ruamel.yaml import YAML
 
-from dbt_osmosis.core.diff import ColumnAdded, ColumnRemoved, ColumnTypeChanged, SchemaDiff
+from dbt_osmosis.core.diff import (
+    ChangeSeverity,
+    ColumnAdded,
+    ColumnRemoved,
+    ColumnTypeChanged,
+    SchemaDiff,
+)
 
 FIXTURE = Path(__file__).parent / "fixtures" / "duckdb_column_case"
 NAMES = ["id", "QuotedName", "[id]", "`id`", '"id"', "ÄID", "äID"]
@@ -127,6 +133,27 @@ def test_other_adapters_retain_default_and_explicit_case_behavior(adapter):
     assert not _compare(
         {"ID": "INTEGER"}, {"id": "INTEGER"}, adapter=adapter, casing="upper"
     ).changes
+
+
+@pytest.mark.parametrize(
+    ("declared", "observed", "severity"),
+    [
+        ("DECIMAL(10, 2)", "DECIMAL(10,0)", ChangeSeverity.MODERATE),
+        ("decimal(10,2)", "decimal(11,4)", ChangeSeverity.MODERATE),
+        ("numeric(10,2)", "DECIMAL(10,4)", ChangeSeverity.MODERATE),
+        ("NUMBER(10, 4)", "dec(12, 3)", ChangeSeverity.MODERATE),
+        ("DECIMAL(10,2)", "NUMERIC(12,4)", ChangeSeverity.SAFE),
+        ("DECIMAL(10,0)", "DECIMAL(12,2)", ChangeSeverity.SAFE),
+        ("DECIMAL(10,2)", "DECIMAL", ChangeSeverity.SAFE),
+        ("DECIMAL(10,2)", "VARCHAR(10)", ChangeSeverity.BREAKING),
+    ],
+)
+def test_fixed_point_capacity(declared, observed, severity):
+    result = _compare({"Amount": declared}, {"amount": observed})
+    (change,) = result.changes
+    assert isinstance(change, ColumnTypeChanged)
+    assert change.severity is severity
+    assert (change.column_name, change.old_type, change.new_type) == ("amount", declared, observed)
 
 
 def _project(tmp_path, *, casing=None, changes=False):
