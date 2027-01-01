@@ -108,6 +108,8 @@ def test_schema_diff_detects_renamed_columns_without_context_node(
     assert rename_change.node == node
     assert rename_change.old_name == "customer_id"
     assert rename_change.new_name == "customerid"
+    assert differ._fuzzy_match_threshold <= rename_change.similarity_score <= 100
+    assert f"(similarity: {rename_change.similarity_score:.1f}%)" in rename_change.description
     assert not any(
         isinstance(change, ColumnAdded) and change.column_name == "customerid"
         for change in result.changes
@@ -483,6 +485,7 @@ def test_column_renamed_creation(yaml_context: YamlRefactorContext):
     assert change.old_name == "old_col"
     assert change.new_name == "new_col"
     assert change.similarity_score == 90.5
+    assert "(similarity: 90.5%)" in change.description
     assert change.data_type == "VARCHAR(100)"
     assert change.severity == ChangeSeverity.SAFE
     assert "old_col" in change.description

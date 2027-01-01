@@ -1,6 +1,6 @@
 Status: active
 Created: 2026-11-16
-Updated: 2026-12-31
+Updated: 2027-01-01
 
 # dbt-osmosis maintenance roadmap
 
@@ -208,3 +208,9 @@ The two runtime corrections now pass202 distinct local tests on Core1.12.8 and20
   [dbt-core-interface 1.1.7](https://pypi.org/project/dbt-core-interface/1.1.7/)
   still excludes Python 3.14. A standalone artifact reader would not resolve
   #504 for the Core CLI or Workbench.
+
+## 2027-01-01: schema comparison output
+
+- [Keep rename scores on one scale](../tickets/2027-01-01-column-rename-percentage.md)
+  across JSON, text and Markdown. Keep exact-name comparison as a separate
+  control so a rename cannot hide a removal when matching is disabled.
