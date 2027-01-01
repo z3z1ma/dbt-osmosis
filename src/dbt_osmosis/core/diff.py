@@ -214,7 +214,7 @@ class ColumnRenamed(SchemaChange):
                 self,
                 "description",
                 f"Column '{self.old_name}' renamed to '{self.new_name}' in {self.node.name} "
-                f"(similarity: {self.similarity_score:.1%})",
+                f"(similarity: {self.similarity_score:.1f}%)",
             )
 
 
