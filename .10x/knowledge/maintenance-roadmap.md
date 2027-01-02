@@ -1,6 +1,6 @@
 Status: active
 Created: 2026-11-16
-Updated: 2027-01-01
+Updated: 2027-01-02
 
 # dbt-osmosis maintenance roadmap
 
@@ -214,3 +214,15 @@ The two runtime corrections now pass202 distinct local tests on Core1.12.8 and20
 - [Keep rename scores on one scale](../tickets/2027-01-01-column-rename-percentage.md)
   across JSON, text and Markdown. Keep exact-name comparison as a separate
   control so a rename cannot hide a removal when matching is disabled.
+
+## 2027-01-02: distinguish scalar types from nested declarations
+
+- [Match the complete scalar type](../tickets/2027-01-02-scalar-type-families.md)
+  before inferring compatibility. A migration from INTEGER to INTEGER[]
+  must be flagged even though both names contain the same word.
+- Next, check timestamp precision separately. In local DuckDB 1.4.3 and
+  2.0.1, TIMESTAMP_NS to TIMESTAMP and TIMESTAMP to TIMESTAMP_MS both
+  changed a value with nine fractional digits on round trip. Compare
+  representable precision, not exact rounding behavior. Test widening,
+  missing precision and time zone changes independently before extending
+  this policy to other adapters.

@@ -35,7 +35,40 @@ if t.TYPE_CHECKING:
     from dbt_osmosis.core.dbt_protocols import YamlRefactorContextProtocol
 
 _FIXED_POINT_TYPES = {"numeric", "decimal", "number", "dec"}
-_INTEGER_NARROWING_ORDER = ["bigint", "int", "integer", "smallint", "tinyint"]
+_INTEGER_RANK = {"tinyint": 1, "smallint": 2, "int": 3, "integer": 3, "bigint": 4, "hugeint": 5}
+# Resolve byte/bit suffixes only where their widths are known. DuckDB INT8 is BIGINT.
+_POSTGRES_INTEGER_ALIASES = {"int2": "smallint", "int4": "integer", "int8": "bigint"}
+_INTEGER_ALIASES = {
+    "postgres": _POSTGRES_INTEGER_ALIASES,
+    "duckdb": {
+        **_POSTGRES_INTEGER_ALIASES,
+        "int1": "tinyint",
+        "int16": "smallint",
+        "int32": "integer",
+        "int64": "bigint",
+        "int128": "hugeint",
+    },
+}
+_SCALAR_FAMILIES = (
+    {*_INTEGER_RANK, "int2", "int4", "int8", "int64"},
+    {"float", "float4", "float8", "float32", "float64", "double", "real", "doubleprecision"},
+    {"text", "varchar", "char", "character", "charactervarying", "string", "clob", "bpchar"},
+    {"bool", "boolean", "bit"},
+    {
+        "timestamp",
+        "datetime",
+        "timestamptz",
+        "timestampwithtimezone",
+        "timestampwithouttimezone",
+        "timestamp_ntz",
+        "timestamp_tz",
+        "timestamp_ltz",
+        "timestamp_s",
+        "timestamp_ms",
+        "timestamp_ns",
+    },
+    _FIXED_POINT_TYPES,
+)
 
 __all__ = [
     "ChangeCategory",
@@ -79,9 +112,12 @@ def _is_renamed_add_or_remove(
 
 def _extract_type_precision(type_str: str) -> tuple[str, int | None, int | None]:
     """Extract base type, precision, and scale from a type string."""
-    match = re.match(r"(\w+)(?:\((\d+)(?:,(\d+))?\))?", type_str.lower())
+    # Keep the whole declaration on a miss: INTEGER[] is not a scalar INTEGER.
+    match = re.fullmatch(
+        r"(\w+)(?:\((\d+)(?:,(\d+))?\))?((?:with|without)timezone)?", type_str.lower()
+    )
     if match:
-        base = match.group(1)
+        base = match[1] + (match[4] or "")
         precision = int(match.group(2)) if match.group(2) else None
         scale = int(match.group(3)) if match.group(3) else None
         return base, precision, scale
@@ -112,9 +148,11 @@ def _has_precision_narrowed(
 
 
 def _has_integer_narrowed(old_base: str, new_base: str) -> bool:
-    if old_base not in _INTEGER_NARROWING_ORDER or new_base not in _INTEGER_NARROWING_ORDER:
-        return False
-    return _INTEGER_NARROWING_ORDER.index(old_base) < _INTEGER_NARROWING_ORDER.index(new_base)
+    return (
+        old_base in _INTEGER_RANK
+        and new_base in _INTEGER_RANK
+        and _INTEGER_RANK[new_base] < _INTEGER_RANK[old_base]
+    )
 
 
 class ChangeCategory(Enum):
@@ -680,28 +718,19 @@ class SchemaDiff:
         if old_norm == new_norm:
             return ChangeSeverity.SAFE
 
-        # Type family changes (breaking)
-        type_families = {
-            "integer": {"int", "integer", "smallint", "bigint", "tinyint"},
-            "float": {"float", "double", "real", "doubleprecision"},
-            "text": {"text", "varchar", "char", "character", "string", "clob"},
-            "boolean": {"bool", "boolean", "bit"},
-            "timestamp": {"timestamp", "datetime", "timestamptz"},
-            "date": {"date"},
-            "numeric": _FIXED_POINT_TYPES,
-        }
+        aliases = _INTEGER_ALIASES.get(self._context.project.runtime_cfg.credentials.type)
+        if aliases:
+            old_norm = aliases.get(old_norm, old_norm)
+            new_norm = aliases.get(new_norm, new_norm)
 
-        # Check if types are in the same family
-        for types in type_families.values():
-            if any(t in old_norm for t in types) and any(t in new_norm for t in types):
-                # Same family - generally safe (e.g., int -> bigint, varchar(50) -> varchar(100))
-                # But narrowing is potentially breaking
-                if self._is_type_narrowing(old_norm, new_norm):
-                    return ChangeSeverity.MODERATE
-                return ChangeSeverity.SAFE
-
-        # Different families = breaking
-        return ChangeSeverity.BREAKING
+        # Match complete scalar names, never a substring or the element of a nested type.
+        old_base, _, _ = _extract_type_precision(old_norm)
+        new_base, _, _ = _extract_type_precision(new_norm)
+        if not any(old_base in family and new_base in family for family in _SCALAR_FAMILIES):
+            return ChangeSeverity.BREAKING
+        if self._is_type_narrowing(old_norm, new_norm):
+            return ChangeSeverity.MODERATE
+        return ChangeSeverity.SAFE
 
     def _is_type_narrowing(self, old_type: str, new_type: str) -> bool:
         """Check if a type change narrows precision (potentially breaking).
