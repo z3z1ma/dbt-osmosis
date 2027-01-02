@@ -156,6 +156,51 @@ def test_fixed_point_capacity(declared, observed, severity):
     assert (change.column_name, change.old_type, change.new_type) == ("amount", declared, observed)
 
 
+@pytest.mark.parametrize(
+    ("declared", "observed"),
+    [
+        ("INTEGER", "INTERVAL"),
+        ("POINT", "BIGINT"),
+        ("INTEGER", "INTEGER[]"),
+        ("INTEGER[]", "INTEGER[3]"),
+        ("INTEGER", "STRUCT(id INTEGER)"),
+        ("VARCHAR", "MAP(VARCHAR, INTEGER)"),
+        ("ARRAY<STRING>", "STRING"),
+        ("DATE", "DATETIME"),
+        ("BITSTRING", "STRING"),
+        ("DECIMAL(10,2)", "DECIMAL(10,2)[]"),
+    ],
+)
+def test_scalar_family_does_not_match_substrings_or_nested_types(declared, observed):
+    for before, after in [(declared, observed), (observed, declared)]:
+        (change,) = _compare({"Value": before}, {"value": after}).changes
+        assert isinstance(change, ColumnTypeChanged)
+        assert change.severity is ChangeSeverity.BREAKING
+        assert (change.old_type, change.new_type) == (before, after)
+
+
+@pytest.mark.parametrize(
+    ("adapter", "declared", "observed", "severity"),
+    [
+        ("duckdb", "INT", "INTEGER", ChangeSeverity.SAFE),
+        ("duckdb", "INTEGER", "INT", ChangeSeverity.SAFE),
+        ("duckdb", "INT8", "INTEGER", ChangeSeverity.MODERATE),
+        ("duckdb", "INT4", "BIGINT", ChangeSeverity.SAFE),
+        ("duckdb", "INT64", "INTEGER", ChangeSeverity.MODERATE),
+        ("postgres", "INT8", "INT4", ChangeSeverity.MODERATE),
+        ("duckdb", "DOUBLE PRECISION", "DOUBLE", ChangeSeverity.SAFE),
+        ("postgres", "CHARACTER VARYING(10)", "VARCHAR(20)", ChangeSeverity.SAFE),
+        ("postgres", "TIMESTAMP(3) WITH TIME ZONE", "TIMESTAMPTZ", ChangeSeverity.SAFE),
+        ("bigquery", "INT64", "INTEGER", ChangeSeverity.SAFE),
+        ("snowflake", "TIMESTAMP_NTZ(3)", "TIMESTAMP_NTZ(6)", ChangeSeverity.SAFE),
+    ],
+)
+def test_scalar_family_controls(adapter, declared, observed, severity):
+    (change,) = _compare({"VALUE": declared}, {"VALUE": observed}, adapter=adapter).changes
+    assert isinstance(change, ColumnTypeChanged)
+    assert change.severity is severity
+
+
 def _project(tmp_path, *, casing=None, changes=False):
     yaml = YAML()
     project = tmp_path / "project"
@@ -259,3 +304,22 @@ def test_true_drift_and_migration_through_cli(tmp_path):
             "type_changed",
             "type_changed",
         ]
+
+
+def test_nested_type_change_marks_migration_breaking(tmp_path):
+    project = _project(tmp_path)
+    schema = project / "models" / "schema.yml"
+    yaml = YAML()
+    data = yaml.load(schema)
+    for resource in [data["models"][0], data["sources"][0]["tables"][0]]:
+        resource["columns"][0]["data_type"] = "INTEGER[]"
+    yaml.dump(data, schema)
+
+    plan = _invoke(project, ["migration", "plan"], renames=False)
+    assert plan["total_nodes"] == 2
+    for value in plan["plans"].values():
+        (step,) = value["steps"]
+        assert step["change_type"] == "type_changed"
+        assert step["is_breaking"] is True
+        assert step["sql"].endswith('ALTER COLUMN "id" TYPE INTEGER;')
+        assert step["rollback_sql"].endswith('ALTER COLUMN "id" TYPE INTEGER[];')
